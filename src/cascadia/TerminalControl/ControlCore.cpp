@@ -819,7 +819,7 @@ namespace winrt::Microsoft::Terminal::Control::implementation
             update.newValue.reset();
         }
 
-        _emitScrollUpdate(shared, update);
+        _emitScrollUpdate(*shared, update);
     }
 
     void ControlCore::ResetCursorBlinkTimeout()
@@ -1763,14 +1763,16 @@ namespace winrt::Microsoft::Terminal::Control::implementation
                                                      const int bufferSize)
     {
         // Start the throttled update of our scrollbar.
-        _emitScrollUpdate(_shared.lock_stared(), {
-                                                     .newValue = gsl::narrow_cast<double>(viewTop),
-                                                     .newViewportSize = gsl::narrow_cast<double>(viewHeight),
-                                                     .newBufferHeight = gsl::narrow_cast<double>(bufferSize),
-                                                 });
+        auto shared = _shared.lock_shared();
+        _emitScrollUpdate(*shared,
+                          {
+                              .newValue = gsl::narrow_cast<double>(viewTop),
+                              .newViewportSize = gsl::narrow_cast<double>(viewHeight),
+                              .newBufferHeight = gsl::narrow_cast<double>(bufferSize),
+                          });
     }
 
-    void ControlCore::_emitScrollUpdate(SharedState& shared, const CoreScrollBarUpdate& update)
+    void ControlCore::_emitScrollUpdate(const SharedState& shared, const CoreScrollBarUpdate& update)
     {
         if (!_initializedTerminal.load(std::memory_order_relaxed))
         {
@@ -1786,10 +1788,9 @@ namespace winrt::Microsoft::Terminal::Control::implementation
         }
         else
         {
-            const auto shared = _shared.lock_shared();
-            if (shared->updateScrollBar)
+            if (shared.updateScrollBar)
             {
-                shared->updateScrollBar->Run(update);
+                shared.updateScrollBar->Run(update);
             }
         }
     }
